@@ -244,7 +244,8 @@ void desk_bench_ask(Desk *d);                           /* start the speed test 
 const char *desk_bench_text(const Desk *d);             /* "41.3x real time" (only once it has run) */
 void desk_fire_gate(Desk *d);
 void desk_toggle_pulsers(Desk *d);
-void desk_switch(Desk *d, int on);           /* the handheld's slide switch was read (1 engaged): sets SW, and on a change does what SWMODE says */
+enum { SWITCH_PULSER = 3 };                  /* the pulser the slide switch fires (desk_switch) */
+void desk_switch(Desk *d, int on);           /* the handheld's slide switch was read (1 slid down, 0 up): a flip fires pulser 3 */
 void desk_reload_editor(Desk *d);            /* after a patch load: take every block's source from the synth */
 void desk_patches_refresh(Desk *d);          /* re-read the user patch folder */
 void desk_patches_load_path(Desk *d, const char *path);   /* load a patch file from anywhere (the command line) */

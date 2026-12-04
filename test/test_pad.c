@@ -417,31 +417,12 @@ void test_pad(void) {
     tap(BTN_B);
   }
 
-  /* the slide switch: SW follows it; a flip (never the first reading) does what SWMODE says, by the switch's position */
+  /* the slide switch: a flip either way (never the first reading) fires pulser 3 */
   { FezSynth ss; Desk dd; fez_init(&ss, 1); desk_init(&dd, &ss);
-    unsigned f = 0; fez_write(&ss, REG_SW, 1, 0, &f);
-    CHECK(f & FAULT_ADDR, "code cannot write SW");
-    fez_reg_write(&ss, REG_SWMODE, SWMODE_PULSERS);
-    desk_switch(&dd, 1);
-    CHECK(fez_reg_read(&ss, REG_SW) == 1 && dd.pulsers_on, "the first reading sets SW and does nothing else");
-    desk_switch(&dd, 0); CHECK(fez_reg_read(&ss, REG_SW) == 0 && dd.pulsers_on, "released: SW 0, pulsers still on");
-    desk_switch(&dd, 1); CHECK(!dd.pulsers_on, "SWMODE 1: engaged stops the pulsers");
-    desk_switch(&dd, 1); CHECK(!dd.pulsers_on, "the same position again changes nothing");
-    desk_switch(&dd, 0); CHECK(dd.pulsers_on, "released starts them again");
-    fez_reg_write(&ss, REG_SWMODE, SWMODE_FREEZE);
-    desk_switch(&dd, 1); CHECK(fez_reg_read(&ss, REG_DLYFRZ) == 32767, "SWMODE 2: engaged freezes the delay");
-    desk_switch(&dd, 0); CHECK(fez_reg_read(&ss, REG_DLYFRZ) == 0, "released lets it go");
-    fez_reg_write(&ss, REG_SWMODE, SWMODE_HOLD);
-    desk_switch(&dd, 1); CHECK(fez_reg_read(&ss, REG_LPG) == 32767, "SWMODE 3: engaged holds the gate open");
-    desk_switch(&dd, 0); CHECK(fez_reg_read(&ss, REG_LPG) == 0, "released closes it");
-    fez_reg_write(&ss, REG_SWMODE, SWMODE_RECORD);
-    desk_switch(&dd, 1); CHECK(dd.rec_toggle, "SWMODE 4: engaged asks main.c to start a recording");
-    dd.rec_toggle = 0; dd.recording = 1;
-    desk_switch(&dd, 0); CHECK(dd.rec_toggle, "released asks it to stop");
-    dd.rec_toggle = 0;
-    fez_reg_write(&ss, REG_SWMODE, SWMODE_NONE);
-    desk_switch(&dd, 1); CHECK(dd.pulsers_on && !dd.rec_toggle && fez_reg_read(&ss, REG_SW) == 1, "SWMODE 0: only SW moves");
-    fez_reg_write(&ss, REG_SWMODE, 99); CHECK(fez_reg_read(&ss, REG_SWMODE) == SWMODE_MAX, "SWMODE is clamped");
-    fez_load_blank(&ss); CHECK(fez_reg_read(&ss, REG_SW) == 1 && fez_reg_read(&ss, REG_SWMODE) == 0, "a patch load keeps SW and resets SWMODE");
+    desk_switch(&dd, 1); CHECK(ss.vm.pending == 0, "the first reading fires nothing, even with the switch down");
+    desk_switch(&dd, 1); CHECK(ss.vm.pending == 0, "the same position again fires nothing");
+    desk_switch(&dd, 0); CHECK(ss.vm.pending == 1u << SWITCH_PULSER && SWITCH_PULSER == 3, "sliding it up fires P3");
+    ss.vm.pending = 0;
+    desk_switch(&dd, 1); CHECK(ss.vm.pending == 1u << SWITCH_PULSER, "sliding it down fires P3 too");
   }
 }

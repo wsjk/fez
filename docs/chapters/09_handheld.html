@@ -59,23 +59,13 @@
 
 <h3 id="switch">The slide switch</h3>
 
-<p>The Brick has a slide switch on its right side. Unlike a button, it stays where you leave it, so FEZ treats it as a latch: something is on while the switch is engaged and off while it is not. Its position is the read-only register <code>SW</code>, which holds 1 while the switch is engaged (slid down, the position the firmware uses for mute) and 0 while it is up. A block reads it like any other register. This line plays C4, or an octave lower while the switch is engaged:</p>
+<p>The Brick has a slide switch on its right side. Flipping it, either way, fires pulser 3, just as a press of Y on the STICKS screen does. A block that runs on P3 (tick <b>Runs on P3</b> in the editor's menu) then does whatever the patch wants. Because the switch stays where you leave it, it suits things that toggle. This block freezes the tape delay on one flip and lets it go on the next:</p>
 
-<pre class="fez">C4 C3 SW @ ? PITCH !       \ C4, or C3 while the switch is engaged</pre>
+<pre class="fez">DLYFRZ @ 0 = 32767 * DLYFRZ !     \ frozen if it was not, free if it was</pre>
 
-<p>The register <code>SWMODE</code> gives the switch a job of its own, so you can use it without writing code. It is saved with the patch, so each patch can give the switch a different job. Set it on the CTRL screen, under the SWITCH heading, where each choice shows by name:</p>
+<p>Only a flip fires the pulser. Starting FEZ with the switch already down fires nothing until you move it. FEZ reads the switch five times a second, so a flip takes effect within a fifth of a second. If pulser 3 also keeps time in a patch, its blocks run on each flip too.</p>
 
-<ul>
-  <li><b>0, none</b> (the default): the switch does nothing by itself; only blocks that read <code>SW</code> notice it.</li>
-  <li><b>1, pulsers off</b>: engaged stops every pulser, as the menu's Pulsers row does; released starts them again.</li>
-  <li><b>2, freeze</b>: engaged freezes the tape delay (<code>DLYFRZ</code> full); released lets the loop go.</li>
-  <li><b>3, hold LPG</b>: engaged holds the lowpass gate open (<code>LPG</code> full), for a drone; released closes it.</li>
-  <li><b>4, record</b>: engaged starts a recording into <code>FEZ/recordings/</code>; released stops it.</li>
-</ul>
-
-<p>Only a flip of the switch acts. Starting FEZ or loading a patch with the switch already engaged changes nothing until you move it. FEZ reads the switch five times a second, so a flip takes effect within a fifth of a second.</p>
-
-<p>There is no mute among the choices: Select is FEZ's mute. The firmware has its own use for the switch, though. KNULLI and NextUI mute the Brick's speaker while it is engaged, which would silence FEZ. On KNULLI, FEZ takes the switch over while it runs: its launch script changes KNULLI's <code>system.toggleswitch.mode</code> to one that leaves the sound alone (if the switch is engaged at start, it unmutes first), and puts the old mode back when FEZ quits, muting again if the switch is still engaged. Where KNULLI offers <code>custom</code> that is the one used (if you have a <code>/userdata/system/switch-custom.sh</code> of your own, it runs on each flip while FEZ is open); KNULLI releases up to 20260511 do not, and there <code>rgboff</code> is used, so the switch turns the Brick's lights off while FEZ is open. The launch script writes what it did to <code>launch.log</code>, beside <code>fez.log</code>. On NextUI the switch still mutes the speaker; change that in NextUI's settings if you want the switch for FEZ there. FEZ finds the switch through the file <code>/sys/class/gpio/gpio243/value</code>, which the launch script passes on in <code>FEZ_SWITCH</code>; on a handheld without that file, <code>SW</code> stays 0.</p>
+<p>The firmware has its own use for the switch. (FEZ's own mute stays on Select.) KNULLI and NextUI mute the Brick's speaker while it is engaged, which would silence FEZ. On KNULLI, FEZ takes the switch over while it runs: its launch script changes KNULLI's <code>system.toggleswitch.mode</code> to one that leaves the sound alone (if the switch is engaged at start, it unmutes first), and puts the old mode back when FEZ quits, muting again if the switch is still engaged. Where KNULLI offers <code>custom</code> that is the one used (if you have a <code>/userdata/system/switch-custom.sh</code> of your own, it runs on each flip while FEZ is open); KNULLI releases up to 20260511 do not, and there <code>rgboff</code> is used, so the switch turns the Brick's lights off while FEZ is open. The launch script writes what it did to <code>launch.log</code>, beside <code>fez.log</code>. On NextUI the switch still mutes the speaker; change that in NextUI's settings if you want the switch for FEZ there. FEZ finds the switch through the file <code>/sys/class/gpio/gpio243/value</code> (1 when slid down), which the launch script passes on in <code>FEZ_SWITCH</code>; on a handheld without that file there is no switch.</p>
 
 <h3 id="stick-page">Playing tunes: the STICKS screen</h3>
 

@@ -129,24 +129,14 @@ void desk_toggle_pulsers(Desk *d) {
   desk_say(d, d->pulsers_on ? "PULSERS ON" : "PULSERS OFF");
 }
 
-/* The handheld's slide switch. main.c reads it a few times a second and calls this with the position, 1 engaged, 0 not.
-   1) The position always goes into the register SW, so a block can read it (`SW @`) whatever SWMODE says.
-   2) Only a flip acts, never the first reading: starting FEZ, or loading a patch, with the switch engaged changes nothing.
-   3) The switch is a latch, so each action follows its position: engaged turns the thing on, released turns it off.
-      Pulsers is the one reversed: engaged stops them. (No mute: Select is FEZ's mute, and the system has its own.) */
+/* The handheld's slide switch fires pulser 3 (SWITCH_PULSER), so a block does whatever the patch wants with it, as with
+   the STICKS buttons. main.c reads the switch a few times a second and calls this with its position, 1 slid down, 0 up.
+   Only a flip fires, either way, and never the first reading: starting FEZ with the switch down fires nothing. */
 void desk_switch(Desk *d, int on) {
   on = on ? 1 : 0;
-  fez_set_switch(d->synth, on);                                   /* 1) */
-  int flipped = d->sw >= 0 && d->sw != on;                        /* 2) */
+  int flipped = d->sw >= 0 && d->sw != on;
   d->sw = on;
-  if (!flipped) return;
-  switch (fez_reg_read(d->synth, REG_SWMODE)) {                   /* 3) */
-    case SWMODE_PULSERS: if (d->pulsers_on == on) desk_toggle_pulsers(d); break;
-    case SWMODE_FREEZE:  fez_reg_write(d->synth, REG_DLYFRZ, on ? 32767 : 0); break;
-    case SWMODE_HOLD:    fez_reg_write(d->synth, REG_LPG, on ? 32767 : 0); break;
-    case SWMODE_RECORD:  if (d->recording != on) d->rec_toggle = 1; break;
-    default: break;                                               /* SWMODE_NONE: code alone decides, through SW */
-  }
+  if (flipped) d->synth->vm.pending |= 1u << SWITCH_PULSER;      /* on the next tick, as TRIG does */
 }
 
 /* ---------------------------------------------------------------- drawing helpers (character cells) */
